@@ -1,15 +1,20 @@
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { priorityLabels, statusLabels } from '../components/TaskCard'
+import { useTags } from '../hooks/useTags'
 import type { Task } from '../types/task'
 
 type TaskDetailsPageProps = {
     tasks: Task[]
-    onDelete: (id: string) => void
+    onDelete: (id: string) => Promise<void>
 }
 
 export function TaskDetailsPage({ tasks, onDelete }: TaskDetailsPageProps) {
     const { id } = useParams()
     const navigate = useNavigate()
+    const { load } = useTags()
+    const [pending, setPending] = useState(false)
+    const [deleteError, setDeleteError] = useState('')
     const task = tasks.find((item) => item.id === id)
 
     if (!task) {
@@ -19,6 +24,26 @@ export function TaskDetailsPage({ tasks, onDelete }: TaskDetailsPageProps) {
                 <Link to="/tasks" className="btn">К списку задач</Link>
             </section>
         )
+    }
+
+    const taskId = task.id
+    const taskTitle = task.title
+    const tagName = load.status === 'success'
+        ? load.data.find((t) => t.id === task.tag)?.name ?? task.tag
+        : task.tag
+
+    async function handleDelete() {
+        if (pending) return
+        if (!window.confirm(`Удалить задачу «${taskTitle}»?`)) return
+        try {
+            setPending(true)
+            setDeleteError('')
+            await onDelete(taskId)
+            navigate('/tasks', { replace: true })
+        } catch (e: unknown) {
+            setDeleteError(e instanceof Error ? e.message : 'Не удалось удалить задачу.')
+            setPending(false)
+        }
     }
 
     return (
@@ -42,8 +67,10 @@ export function TaskDetailsPage({ tasks, onDelete }: TaskDetailsPageProps) {
                 <dt>Срок</dt>
                 <dd>{task.dueDate}</dd>
                 <dt>Тег</dt>
-                <dd>{task.tag}</dd>
+                <dd>{tagName}</dd>
             </dl>
+
+            {deleteError && <p role="alert">{deleteError}</p>}
 
             <div className="task-actions">
                 <Link to={`/tasks/${task.id}/edit`} className="btn btn-primary">
@@ -52,14 +79,10 @@ export function TaskDetailsPage({ tasks, onDelete }: TaskDetailsPageProps) {
                 <button
                     type="button"
                     className="btn btn-danger"
-                    onClick={() => {
-                        if (window.confirm(`Удалить задачу «${task.title}»?`)) {
-                            onDelete(task.id)
-                            navigate('/tasks', { replace: true })
-                        }
-                    }}
+                    disabled={pending}
+                    onClick={handleDelete}
                 >
-                    Удалить
+                    {pending ? 'Удаляем…' : 'Удалить'}
                 </button>
                 <Link to="/tasks" className="btn">К списку задач</Link>
             </div>

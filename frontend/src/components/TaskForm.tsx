@@ -6,21 +6,26 @@ import { priorityLabels, statusLabels } from './TaskCard'
 
 type TaskFormProps = {
     initialValues: TaskDraft
-    onSave: (draft: TaskDraft) => void
+    onSave: (draft: TaskDraft) => Promise<void>
     onCancel: () => void
 }
 
 export function TaskForm(props: TaskFormProps) {
     const [draft, setDraft] = useState<TaskDraft>(() => ({ ...props.initialValues }))
     const [error, setError] = useState('')
+    const [pending, setPending] = useState(false)
+    const [submitError, setSubmitError] = useState('')
     const { load, retry } = useTags()
 
     const tags = load.status === 'success' ? load.data : []
     const selectedTagExists = tags.some((tag) => tag.id === draft.tag)
     const canSave = load.status === 'success' && selectedTagExists
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (pending) return
+
+        setSubmitError('')
 
         if (!canSave) {
             setError('Дождитесь справочника и выберите доступный тег.')
@@ -42,7 +47,16 @@ export function TaskForm(props: TaskFormProps) {
         }
 
         setError('')
-        props.onSave({ ...draft, title })
+        try {
+            setPending(true)
+            await props.onSave({ ...draft, title })
+        } catch (e: unknown) {
+            setSubmitError(
+                e instanceof Error ? e.message : 'Не удалось сохранить запись.'
+            )
+        } finally {
+            setPending(false)
+        }
     }
 
     return (
@@ -96,6 +110,12 @@ export function TaskForm(props: TaskFormProps) {
                         <option key={tag.id} value={tag.id}>{tag.name}</option>
                     ))}
                 </select>
+
+                {load.status === 'success' && tags.length > 0 && (
+                    <button type="button" className="btn" onClick={retry}>
+                        Обновить справочник
+                    </button>
+                )}
 
                 {load.status === 'loading' && (
                     <p className="form-status" role="status">Загружаем теги…</p>
@@ -162,23 +182,26 @@ export function TaskForm(props: TaskFormProps) {
                         <option value="medium">{priorityLabels.medium}</option>
                         <option value="high">{priorityLabels.high}</option>
                     </select>
-
-                    {load.status === 'success' && tags.length > 0 && (
-                        <button type="button" className="btn" onClick={retry}>
-                            Обновить справочник
-                        </button>
-                    )}
-
                 </div>
             </div>
 
             {error && <p className="form-error" role="alert">{error}</p>}
+            {submitError && <p className="form-error" role="alert">{submitError}</p>}
 
             <div className="form-actions">
-                <button type="submit" className="btn btn-primary" disabled={!canSave}>
-                    Сохранить
+                <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={!canSave || pending}
+                >
+                    {pending ? 'Сохраняем…' : 'Сохранить'}
                 </button>
-                <button type="button" className="btn" onClick={props.onCancel}>
+                <button
+                    type="button"
+                    className="btn"
+                    disabled={pending}
+                    onClick={props.onCancel}
+                >
                     Отмена
                 </button>
             </div>

@@ -4,7 +4,7 @@ import type { Task, TaskDraft } from '../types/task'
 
 type EditTaskPageProps = {
     tasks: Task[]
-    onUpdate: (id: string, draft: TaskDraft) => void
+    onUpdate: (id: string, draft: TaskDraft) => Promise<void>
 }
 
 export function EditTaskPage({ tasks, onUpdate }: EditTaskPageProps) {
@@ -21,6 +21,8 @@ export function EditTaskPage({ tasks, onUpdate }: EditTaskPageProps) {
         )
     }
 
+    const taskId = task.id
+
     const initialValues: TaskDraft = {
         title: task.title,
         description: task.description,
@@ -30,17 +32,19 @@ export function EditTaskPage({ tasks, onUpdate }: EditTaskPageProps) {
         tag: task.tag,
     }
 
+    async function handleSave(draft: TaskDraft): Promise<void> {
+        await onUpdate(taskId, draft)
+        navigate(`/tasks/${taskId}`)
+    }
+
     return (
         <section>
             <h1>Редактирование задачи</h1>
             <TaskForm
-                key={task.id}
+                key={taskId}
                 initialValues={initialValues}
-                onSave={(draft) => {
-                    onUpdate(task.id, draft)
-                    navigate(`/tasks/${task.id}`)
-                }}
-                onCancel={() => navigate(`/tasks/${task.id}`)}
+                onSave={handleSave}
+                onCancel={() => navigate(`/tasks/${taskId}`)}
             />
         </section>
     )
