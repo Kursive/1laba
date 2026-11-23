@@ -1,22 +1,60 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { priorityLabels, statusLabels } from '../components/TaskCard'
-import { useTags } from '../hooks/useTags'
+import { getTask } from '../services/tasks'
 import type { Task } from '../types/task'
 
 type TaskDetailsPageProps = {
-    tasks: Task[]
     onDelete: (id: string) => Promise<void>
 }
 
-export function TaskDetailsPage({ tasks, onDelete }: TaskDetailsPageProps) {
+type TaskLoad =
+    | { status: 'loading' }
+    | { status: 'error'; message: string }
+    | { status: 'success'; task: Task | null }
+
+export function TaskDetailsPage({ onDelete }: TaskDetailsPageProps) {
     const { id } = useParams()
     const navigate = useNavigate()
-    const { load } = useTags()
+    const [load, setLoad] = useState<TaskLoad>({ status: 'loading' })
+    const [attempt, setAttempt] = useState(0)
     const [pending, setPending] = useState(false)
     const [deleteError, setDeleteError] = useState('')
-    const task = tasks.find((item) => item.id === id)
 
+    useEffect(() => {
+        if (!id) return
+        let active = true
+        setLoad({ status: 'loading' })
+        getTask(id)
+            .then((task) => { if (active) setLoad({ status: 'success', task }) })
+            .catch((e: unknown) => {
+                if (!active) return
+                setLoad({
+                    status: 'error',
+                    message: e instanceof Error ? e.message : 'Не удалось загрузить задачу.',
+                })
+            })
+        return () => { active = false }
+    }, [id, attempt])
+
+    if (load.status === 'loading') {
+        return <p role="status">Загрузка…</p>
+    }
+    if (load.status === 'error') {
+        return (
+            <section>
+                <div role="alert">
+                    <p>{load.message}</p>
+                    <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>
+                        Повторить
+                    </button>
+                </div>
+                <Link to="/tasks" className="btn">К списку задач</Link>
+            </section>
+        )
+    }
+
+    const task = load.task
     if (!task) {
         return (
             <section>
@@ -28,9 +66,6 @@ export function TaskDetailsPage({ tasks, onDelete }: TaskDetailsPageProps) {
 
     const taskId = task.id
     const taskTitle = task.title
-    const tagName = load.status === 'success'
-        ? load.data.find((t) => t.id === task.tag)?.name ?? task.tag
-        : task.tag
 
     async function handleDelete() {
         if (pending) return
@@ -67,7 +102,7 @@ export function TaskDetailsPage({ tasks, onDelete }: TaskDetailsPageProps) {
                 <dt>Срок</dt>
                 <dd>{task.dueDate}</dd>
                 <dt>Тег</dt>
-                <dd>{tagName}</dd>
+                <dd>{task.tagName}</dd>
             </dl>
 
             {deleteError && <p role="alert">{deleteError}</p>}

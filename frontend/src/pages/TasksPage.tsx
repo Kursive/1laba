@@ -1,16 +1,71 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
-import { TaskCard, statusLabels } from '../components/TaskCard'
-import type { Task, TaskStatus } from '../types/task'
+import { TaskCard } from '../components/TaskCard'
+import { TaskFiltersForm } from '../components/TaskFiltersForm'
+import { emptyTaskFilters } from '../services/tasks'
+import type { TaskFilters } from '../services/tasks'
+import { useTags } from '../hooks/useTags'
+import type { Task } from '../types/task'
 
-type TasksPageProps = { tasks: Task[] }
+type TasksPageProps = {
+    tasks: Task[]
+    filters: TaskFilters
+    loading: boolean
+    error: string
+    onApplyFilters: (filters: TaskFilters) => void
+    onRetry: () => void
+}
 
-export function TasksPage({ tasks }: TasksPageProps) {
-    const [status, setStatus] = useState<TaskStatus | 'all'>('all')
+export function TasksPage({
+                              tasks, filters, loading, error, onApplyFilters, onRetry,
+                          }: TasksPageProps) {
+    const { load } = useTags()
+    const tags = load.status === 'success' ? load.data : []
 
-    const visibleTasks = tasks.filter(
-        (task) => status === 'all' || task.status === status
-    )
+    const hasFilters =
+        filters.query !== '' ||
+        filters.status !== 'all' ||
+        filters.tagId !== 'all'
+
+    let content
+    if (error) {
+        content = (
+            <div role="alert">
+                <p>{error}</p>
+                <button type="button" className="btn" onClick={onRetry}>
+                    Повторить
+                </button>
+            </div>
+        )
+    } else if (loading && tasks.length === 0) {
+        content = <p role="status">Загрузка…</p>
+    } else if (tasks.length === 0 && !hasFilters) {
+        content = (
+            <p className="empty-state">
+                Задач пока нет. <Link to="/tasks/new">Создайте первую.</Link>
+            </p>
+        )
+    } else if (tasks.length === 0 && hasFilters) {
+        content = (
+            <div className="empty-state">
+                <p>Совпадений нет.</p>
+                <button
+                    type="button"
+                    className="btn"
+                    onClick={() => onApplyFilters(emptyTaskFilters)}
+                >
+                    Сбросить фильтры
+                </button>
+            </div>
+        )
+    } else {
+        content = (
+            <div className="task-list" style={{ opacity: loading ? 0.6 : 1 }}>
+                {tasks.map((task) => (
+                    <TaskCard key={task.id} task={task} />
+                ))}
+            </div>
+        )
+    }
 
     return (
         <section>
@@ -19,44 +74,15 @@ export function TasksPage({ tasks }: TasksPageProps) {
                 <Link to="/tasks/new" className="btn btn-primary">Добавить задачу</Link>
             </div>
 
-            <div className="filter-bar">
-                <label htmlFor="status-filter">Статус:</label>
-                <select
-                    id="status-filter"
-                    value={status}
-                    onChange={(e) => {
-                        const value = e.target.value
-                        if (
-                            value === 'all' ||
-                            value === 'todo' ||
-                            value === 'in_progress' ||
-                            value === 'done'
-                        ) {
-                            setStatus(value)
-                        }
-                    }}
-                >
-                    <option value="all">Все</option>
-                    <option value="todo">{statusLabels.todo}</option>
-                    <option value="in_progress">{statusLabels.in_progress}</option>
-                    <option value="done">{statusLabels.done}</option>
-                </select>
-                <button type="button" className="btn" onClick={() => setStatus('all')}>
-                    Сбросить фильтр
-                </button>
-            </div>
+            <TaskFiltersForm
+                key={JSON.stringify(filters)}
+                value={filters}
+                tags={tags}
+                pending={loading}
+                onApply={onApplyFilters}
+            />
 
-            {tasks.length === 0 ? (
-                <p className="empty-state">Задач пока нет. Создайте первую.</p>
-            ) : visibleTasks.length === 0 ? (
-                <p className="empty-state">Нет задач с выбранным статусом.</p>
-            ) : (
-                <div className="task-list">
-                    {visibleTasks.map((task) => (
-                        <TaskCard key={task.id} task={task} />
-                    ))}
-                </div>
-            )}
+            {content}
         </section>
     )
 }

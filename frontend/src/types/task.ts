@@ -9,6 +9,7 @@ export type Task = {
     dueDate: string // YYYY-MM-DD
     priority: TaskPriority
     tag: string
+    tagName: string //7
 }
 
-export type TaskDraft = Omit<Task, 'id'>
+export type TaskDraft = Omit<Task, 'id' | 'tagName'> //7

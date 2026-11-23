@@ -15,7 +15,9 @@ import {
     createTask as createTaskRow,
     updateTask as updateTaskRow,
     deleteTask as deleteTaskRow,
+    emptyTaskFilters,
 } from './services/tasks'
+import type { TaskFilters } from './services/tasks'
 import type { Task, TaskDraft } from './types/task'
 
 import './App.css'
@@ -31,32 +33,37 @@ export default function App() {
     const userId = auth.status === 'authenticated' ? auth.session.user.id : null
     const email = auth.status === 'authenticated' ? auth.session.user.email ?? '' : ''
 
+    const [filters, setFilters] = useState<TaskFilters>(emptyTaskFilters) //7
     const [data, setData] = useState<TasksData | null>(null)
     const [loadError, setLoadError] = useState('')
+    const [loadingList, setLoadingList] = useState(false)
     const [attempt, setAttempt] = useState(0)
 
     // Список показывается только если он принадлежит текущему пользователю.
     const tasks: Task[] = data && data.userId === userId ? data.tasks : []
-    const loading = userId !== null && data?.userId !== userId && !loadError
 
     useEffect(() => {
         if (!userId) {
             setData(null)
             setLoadError('')
+            setLoadingList(false)
+            setFilters(emptyTaskFilters)
             return
-        }
+        }//7
         let active = true
         setLoadError('')
-        getTasks()
+        setLoadingList(true)
+        getTasks(filters)
             .then((list) => { if (active) setData({ userId, tasks: list }) })
             .catch((e: unknown) => { if (active) setLoadError(errorText(e)) })
+            .finally(() => { if (active) setLoadingList(false) }) //7
         return () => { active = false }
-    }, [userId, attempt])
+    }, [userId, filters, attempt]) //7
 
     async function reload(): Promise<void> {
         if (!userId) return
         try {
-            const list = await getTasks()
+            const list = await getTasks(filters) //7
             setData({ userId, tasks: list })
         } catch (e: unknown) {
             setLoadError(errorText(e))
@@ -84,17 +91,6 @@ export default function App() {
         if (error) throw error
     }
 
-    const status = loading ? (
-        <p role="status">Загрузка…</p>
-    ) : loadError ? (
-        <div role="alert">
-            <p>{loadError}</p>
-            <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>
-                Повторить
-            </button>
-        </div>
-    ) : null
-
     return (
         <Routes>
             <Route element={<AppLayout email={email} onSignOut={handleSignOut} />}>
@@ -110,14 +106,19 @@ export default function App() {
                 />
 
                 <Route element={<RequireAuth auth={auth} />}>
-                    <Route path="tasks" element={status ?? <TasksPage tasks={tasks} />} />
+                    <Route path="tasks" element={
+                        <TasksPage
+                            tasks={tasks}
+                            filters={filters}
+                            loading={loadingList}
+                            error={loadError}
+                            onApplyFilters={setFilters}
+                            onRetry={() => setAttempt((n) => n + 1)}
+                        />
+                    } />
                     <Route path="tasks/new" element={<NewTaskPage onCreate={createTask} />} />
-                    <Route path="tasks/:id" element={
-                        status ?? <TaskDetailsPage tasks={tasks} onDelete={deleteTask} />
-                    } />
-                    <Route path="tasks/:id/edit" element={
-                        status ?? <EditTaskPage tasks={tasks} onUpdate={updateTask} />
-                    } />
+                    <Route path="tasks/:id" element={<TaskDetailsPage onDelete={deleteTask} />} />
+                    <Route path="tasks/:id/edit" element={<EditTaskPage onUpdate={updateTask} />} />
                 </Route>
 
                 <Route path="*" element={<NotFoundPage />} />

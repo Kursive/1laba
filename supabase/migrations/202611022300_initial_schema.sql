@@ -35,7 +35,7 @@ alter table public.tasks enable row level security;
 revoke all on table public.tags from anon, authenticated;
 revoke all on table public.tasks from anon, authenticated;
 
--- Справочник: только чтение для всех
+
 grant select on table public.tags to anon, authenticated;
 
 create policy "tags are publicly readable"

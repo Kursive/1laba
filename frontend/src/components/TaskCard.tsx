@@ -29,7 +29,7 @@ export function TaskCard({ task }: TaskCardProps) {
                 <span className={`badge badge-priority-${task.priority}`}>
                     {priorityLabels[task.priority]}
                 </span>
-                {task.tag && <span className="badge badge-tag">#{task.tag}</span>}
+                {task.tagName && <span className="badge badge-tag">#{task.tagName}</span>}
             </div>
             <p className="task-card-date">Срок: {task.dueDate}</p>
         </article>
