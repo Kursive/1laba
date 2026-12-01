@@ -7,6 +7,7 @@ import { NewTaskPage } from './pages/NewTaskPage'
 import { EditTaskPage } from './pages/EditTaskPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { AuthPage } from './pages/AuthPage'
+import { SummaryPage } from './pages/SummaryPage'
 import { RequireAuth } from './components/RequireAuth'
 import { useAuth } from './hooks/useAuth'
 import { supabase } from './lib/supabase'
@@ -33,7 +34,7 @@ export default function App() {
     const userId = auth.status === 'authenticated' ? auth.session.user.id : null
     const email = auth.status === 'authenticated' ? auth.session.user.email ?? '' : ''
 
-    const [filters, setFilters] = useState<TaskFilters>(emptyTaskFilters) //7
+    const [filters, setFilters] = useState<TaskFilters>(emptyTaskFilters)
     const [data, setData] = useState<TasksData | null>(null)
     const [loadError, setLoadError] = useState('')
     const [loadingList, setLoadingList] = useState(false)
@@ -49,21 +50,21 @@ export default function App() {
             setLoadingList(false)
             setFilters(emptyTaskFilters)
             return
-        }//7
+        }
         let active = true
         setLoadError('')
         setLoadingList(true)
         getTasks(filters)
             .then((list) => { if (active) setData({ userId, tasks: list }) })
             .catch((e: unknown) => { if (active) setLoadError(errorText(e)) })
-            .finally(() => { if (active) setLoadingList(false) }) //7
+            .finally(() => { if (active) setLoadingList(false) })
         return () => { active = false }
-    }, [userId, filters, attempt]) //7
+    }, [userId, filters, attempt])
 
     async function reload(): Promise<void> {
         if (!userId) return
         try {
-            const list = await getTasks(filters) //7
+            const list = await getTasks(filters)
             setData({ userId, tasks: list })
         } catch (e: unknown) {
             setLoadError(errorText(e))
@@ -119,6 +120,7 @@ export default function App() {
                     <Route path="tasks/new" element={<NewTaskPage onCreate={createTask} />} />
                     <Route path="tasks/:id" element={<TaskDetailsPage onDelete={deleteTask} />} />
                     <Route path="tasks/:id/edit" element={<EditTaskPage onUpdate={updateTask} />} />
+                    <Route path="summary" element={<SummaryPage tasks={tasks} />} />
                 </Route>
 
                 <Route path="*" element={<NotFoundPage />} />

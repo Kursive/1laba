@@ -33,6 +33,7 @@ export function AppLayout({ email, onSignOut }: AppLayoutProps) {
                     <nav aria-label="Основная навигация">
                         <NavLink to="/tasks" end>Задачи</NavLink>
                         <NavLink to="/tasks/new">Создать</NavLink>
+                        <NavLink to="/summary">Сводка</NavLink>
                     </nav>
                 )}
                 {email && (
