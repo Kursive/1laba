@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase'
 import type { Task, TaskDraft } from '../types/task'
-
+import { apiFetch } from './api'
 
 export type TaskFilters = {
     query: string
@@ -12,7 +12,7 @@ export const emptyTaskFilters: TaskFilters = {
     query: '',
     status: 'all',
     tagId: 'all',
-}//7
+}
 
 type TaskRow = {
     id: string
@@ -25,13 +25,13 @@ type TaskRow = {
     priority: Task['priority']
     created_at: string
     tags: { id: string; name: string } | null
-}//7
+}
 
-const taskColumns =
-    ` id, owner_id, tag_id, title, description,
+const taskColumns = `
+    id, owner_id, tag_id, title, description,
     status, due_date, priority, created_at,
     tags(id, name)
-`                //'id, owner_id, tag_id, title, description, status, due_date, priority, created_at'
+`
 
 function fromRow(row: TaskRow): Task {
     if (!row.tags) {
@@ -45,7 +45,7 @@ function fromRow(row: TaskRow): Task {
         dueDate: row.due_date,
         priority: row.priority,
         tag: row.tag_id,
-        tagName: row.tags.name, //7
+        tagName: row.tags.name,
     }
 }
 
@@ -75,7 +75,8 @@ export async function getTasks(filters: TaskFilters): Promise<Task[]> {
         .overrideTypes<TaskRow[], { merge: false }>()
     if (error) throw new Error(`Не удалось загрузить задачи: ${error.message}`)
     return data.map(fromRow)
-} //7
+}
+
 export async function getTask(id: string): Promise<Task | null> {
     const { data, error } = await supabase
         .from('tasks')
@@ -85,20 +86,25 @@ export async function getTask(id: string): Promise<Task | null> {
         .overrideTypes<TaskRow, { merge: false }>()
     if (error) throw new Error(`Не удалось загрузить задачу: ${error.message}`)
     return data ? fromRow(data) : null
-}//7
+}
 
-
-
-
-export async function createTask(draft: TaskDraft): Promise<Task> {
-    const { data, error } = await supabase
-        .from('tasks')
-        .insert(toWrite(draft))
-        .select(taskColumns)
-        .single()
-        .overrideTypes<TaskRow, { merge: false }>()
-    if (error) throw new Error(`Не удалось создать задачу: ${error.message}`)
-    return fromRow(data)
+// Создание идёт через собственный Node API (ЛР 9)
+export async function createTaskViaApi(
+    draft: TaskDraft,
+    accessToken: string,
+): Promise<Task> {
+    const row = await apiFetch<TaskRow>('/api/tasks', accessToken, {
+        method: 'POST',
+        body: JSON.stringify({
+            tag: draft.tag,
+            title: draft.title,
+            description: draft.description,
+            status: draft.status,
+            dueDate: draft.dueDate,
+            priority: draft.priority,
+        }),
+    })
+    return fromRow(row)
 }
 
 export async function updateTask(id: string, draft: TaskDraft): Promise<void> {
@@ -113,4 +119,3 @@ export async function deleteTask(id: string): Promise<void> {
     const { error } = await supabase.from('tasks').delete().eq('id', id)
     if (error) throw new Error(`Не удалось удалить задачу: ${error.message}`)
 }
-

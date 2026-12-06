@@ -13,7 +13,7 @@ import { useAuth } from './hooks/useAuth'
 import { supabase } from './lib/supabase'
 import {
     getTasks,
-    createTask as createTaskRow,
+    createTaskViaApi,
     updateTask as updateTaskRow,
     deleteTask as deleteTaskRow,
     emptyTaskFilters,
@@ -33,6 +33,8 @@ export default function App() {
     const auth = useAuth()
     const userId = auth.status === 'authenticated' ? auth.session.user.id : null
     const email = auth.status === 'authenticated' ? auth.session.user.email ?? '' : ''
+    // Токен берём из актуальной сессии, её обновляет useAuth при refresh
+    const accessToken = auth.status === 'authenticated' ? auth.session.access_token : null
 
     const [filters, setFilters] = useState<TaskFilters>(emptyTaskFilters)
     const [data, setData] = useState<TasksData | null>(null)
@@ -71,12 +73,15 @@ export default function App() {
         }
     }
 
+    // Создание: React -> Node -> Supabase
     async function createTask(draft: TaskDraft): Promise<string> {
-        const created = await createTaskRow(draft)
+        if (!accessToken) throw new Error('Сессия истекла. Войдите снова.')
+        const created = await createTaskViaApi(draft, accessToken)
         await reload()
         return created.id
     }
 
+    // Обновление и удаление пока идут напрямую в Supabase под RLS
     async function updateTask(id: string, draft: TaskDraft): Promise<void> {
         await updateTaskRow(id, draft)
         await reload()
@@ -120,7 +125,7 @@ export default function App() {
                     <Route path="tasks/new" element={<NewTaskPage onCreate={createTask} />} />
                     <Route path="tasks/:id" element={<TaskDetailsPage onDelete={deleteTask} />} />
                     <Route path="tasks/:id/edit" element={<EditTaskPage onUpdate={updateTask} />} />
-                    <Route path="summary" element={<SummaryPage tasks={tasks} />} />
+                    <Route path="summary" element={<SummaryPage accessToken={accessToken} />} />
                 </Route>
 
                 <Route path="*" element={<NotFoundPage />} />

@@ -1,23 +1,35 @@
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { getTaskSummary } from '../services/summary'
 import type { TaskSummary } from '../services/summary'
-import type { Task } from '../types/task'
 
-type SummaryState =
+type State =
     | { status: 'idle' }
     | { status: 'loading' }
     | { status: 'error'; message: string }
-    | { status: 'success'; data: TaskSummary; source: Task[] }
+    | { status: 'success'; data: TaskSummary }
 
-export function SummaryPage({ tasks }: { tasks: Task[] }) {
-    const [state, setState] = useState<SummaryState>({ status: 'idle' })
 
-    async function calculate() {
+export function SummaryPage({ accessToken }: { accessToken: string | null }) {
+    const [from, setFrom] = useState('2026-01-01')
+    const [to, setTo] = useState('2027-12-31')
+    const [state, setState] = useState<State>({ status: 'idle' })
+
+    async function calculate(event: FormEvent) {
+        event.preventDefault()
         if (state.status === 'loading') return
+        if (!accessToken) {
+            setState({ status: 'error', message: 'Сессия истекла. Войдите снова.' })
+            return
+        }
+        if (from > to) {
+            setState({ status: 'error', message: 'Начало периода позже конца.' })
+            return
+        }
         setState({ status: 'loading' })
         try {
-            const data = await getTaskSummary(tasks)
-            setState({ status: 'success', data, source: tasks })
+            const data = await getTaskSummary(from, to, accessToken)
+            setState({ status: 'success', data })
         } catch (e: unknown) {
             setState({
                 status: 'error',
@@ -26,36 +38,33 @@ export function SummaryPage({ tasks }: { tasks: Task[] }) {
         }
     }
 
-    const stale = state.status === 'success' && state.source !== tasks
-
     return (
         <section>
             <h1>Сводка</h1>
-            <p>Расчёт выполняет отдельный сервер по текущему списку задач ({tasks.length}).</p>
+            <p>Сервер сам читает ваши задачи из базы за период (по сроку).</p>
 
-            <button
-                type="button"
-                className="btn btn-primary"
-                disabled={state.status === 'loading'}
-                onClick={calculate}
-            >
-                {state.status === 'loading' ? 'Считаем…' : 'Рассчитать'}
-            </button>
+            <form className="filter-bar" onSubmit={calculate}>
+                <label htmlFor="sum-from">С:</label>
+                <input id="sum-from" type="date" value={from}
+                       onChange={(e) => setFrom(e.target.value)} />
+                <label htmlFor="sum-to">По:</label>
+                <input id="sum-to" type="date" value={to}
+                       onChange={(e) => setTo(e.target.value)} />
+                <button type="submit" className="btn btn-primary"
+                        disabled={state.status === 'loading'}>
+                    {state.status === 'loading' ? 'Считаем…' : 'Рассчитать'}
+                </button>
+            </form>
 
             {state.status === 'idle' && <p>Сводка ещё не рассчитывалась.</p>}
             {state.status === 'loading' && <p role="status">Запрос к API…</p>}
             {state.status === 'error' && <p role="alert">{state.message}</p>}
             {state.status === 'success' && (
-                <>
-                    {stale && (
-                        <p role="status">Данные изменились, пересчитайте сводку.</p>
-                    )}
-                    <dl className="task-details-meta" style={{ opacity: stale ? 0.5 : 1 }}>
-                        <dt>Активные</dt><dd>{state.data.active}</dd>
-                        <dt>Выполненные</dt><dd>{state.data.completed}</dd>
-                        <dt>Просроченные</dt><dd>{state.data.overdue}</dd>
-                    </dl>
-                </>
+                <dl className="task-details-meta">
+                    <dt>Активные</dt><dd>{state.data.active}</dd>
+                    <dt>Выполненные</dt><dd>{state.data.completed}</dd>
+                    <dt>Просроченные</dt><dd>{state.data.overdue}</dd>
+                </dl>
             )}
         </section>
     )
