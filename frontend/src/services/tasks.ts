@@ -1,7 +1,6 @@
 import { supabase } from '../lib/supabase'
 import type { Task, TaskDraft } from '../types/task'
 import { apiFetch } from './api'
-import { getAccessToken } from './getAccessToken'
 
 export type TaskFilters = {
     query: string
@@ -89,19 +88,11 @@ export async function getTask(id: string): Promise<Task | null> {
     return data ? fromRow(data) : null
 }
 
-// Создание идёт через собственный Node API 
-
+// Создание идёт через собственный Node API
 export async function createTaskViaApi(
     draft: TaskDraft,
+    accessToken: string,
 ): Promise<Task> {
-    const accessToken = await getAccessToken()
-
-    console.log('FRONTEND AUTH DEBUG:', {
-        tokenExists: !!accessToken,
-        tokenLength: accessToken.length,
-        tokenParts: accessToken.split('.').length,
-    })
-
     const row = await apiFetch<TaskRow>('/api/tasks', accessToken, {
         method: 'POST',
         body: JSON.stringify({
@@ -113,7 +104,6 @@ export async function createTaskViaApi(
             priority: draft.priority,
         }),
     })
-
     return fromRow(row)
 }
 
