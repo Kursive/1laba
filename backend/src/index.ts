@@ -1,7 +1,7 @@
 import express from 'express'
 import type { NextFunction, Request, Response } from 'express'
 import cors from 'cors'
-import { frontendOrigin, port } from './config.js'
+import { frontendOrigin, host, port } from './config.js'
 import { requireUser } from './auth.js'
 import { createUserClient } from './supabase.js'
 import { mapSupabaseError } from './errors.js'
@@ -13,8 +13,8 @@ const app = express()
 
 app.use(cors({
     origin: frontendOrigin,
-    methods: ['GET', 'POST'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Authorization', 'Content-Type'],
 }))
 app.use(express.json({ limit: '100kb' }))
 
@@ -125,4 +125,4 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     })
 })
 
-app.listen(port, () => console.log(`API: http://localhost:${port}`))
+app.listen(port,host, () => console.log(`API: http://localhost:${port}`))

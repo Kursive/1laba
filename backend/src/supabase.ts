@@ -10,7 +10,7 @@ export const authClient = createClient(supabaseUrl, publishableKey, {
     },
 })
 
-// Новый клиент на каждый запрос, с токеном этого пользователя
+// Новый клиент на каждый запрос с токеном этого пользователя
 export function createUserClient(token: string) {
     return createClient(supabaseUrl, publishableKey, {
         accessToken: async () => token,

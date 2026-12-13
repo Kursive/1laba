@@ -7,4 +7,11 @@ function required(name: string): string {
 export const supabaseUrl = required('SUPABASE_URL')
 export const publishableKey = required('SUPABASE_PUBLISHABLE_KEY')
 export const frontendOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173'
-export const port = Number(process.env.PORT ?? 3000)
+
+const rawPort = process.env.PORT ?? '3000'
+export const port = Number(rawPort)
+if (!Number.isInteger(port) || port < 1) {
+    throw new Error('PORT must be a positive integer')
+}
+
+export const host = process.env.HOST ?? '0.0.0.0'
