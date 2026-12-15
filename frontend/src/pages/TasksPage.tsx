@@ -29,7 +29,7 @@ export function TasksPage({
     let content
     if (error) {
         content = (
-            <div role="alert">
+            <div className="state state-error" role="alert">
                 <p>{error}</p>
                 <button type="button" className="btn" onClick={onRetry}>
                     Повторить
@@ -37,12 +37,13 @@ export function TasksPage({
             </div>
         )
     } else if (loading && tasks.length === 0) {
-        content = <p role="status">Загрузка…</p>
+        content = <div className="state" role="status">Загрузка…</div>
     } else if (tasks.length === 0 && !hasFilters) {
         content = (
-            <p className="empty-state">
-                Задач пока нет. <Link to="/tasks/new">Создайте первую.</Link>
-            </p>
+            <div className="empty-state">
+                <p>Задач пока нет.</p>
+                <Link to="/tasks/new" className="btn btn-primary">Создать первую</Link>
+            </div>
         )
     } else if (tasks.length === 0 && hasFilters) {
         content = (
@@ -71,7 +72,7 @@ export function TasksPage({
         <section>
             <div className="page-header">
                 <h1>Мои задачи</h1>
-                <Link to="/tasks/new" className="btn btn-primary">Добавить задачу</Link>
+                <Link to="/tasks/new" className="btn btn-primary">+ Добавить задачу</Link>
             </div>
 
             <TaskFiltersForm

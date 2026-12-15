@@ -15,7 +15,7 @@ app.use(cors({
     origin: frontendOrigin,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Authorization', 'Content-Type'],
-}))
+})) //10
 app.use(express.json({ limit: '100kb' }))
 
 const taskColumns = `

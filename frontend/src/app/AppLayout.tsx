@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 
 const appTitle: string = 'Task Tracker'
 
@@ -26,32 +26,38 @@ export function AppLayout({ email, onSignOut }: AppLayoutProps) {
 
     return (
         <div className="app">
-            <header>
-                <p className="app-title">{appTitle}</p>
-                <p>Личные задачи, сроки и прогресс.</p>
-                {email && (
-                    <nav aria-label="Основная навигация">
-                        <NavLink to="/tasks" end>Задачи</NavLink>
-                        <NavLink to="/tasks/new">Создать</NavLink>
-                        <NavLink to="/summary">Сводка</NavLink>
-                    </nav>
-                )}
-                {email && (
-                    <p>
-                        <span>{email}</span>{' '}
-                        <button
-                            type="button"
-                            className="btn"
-                            onClick={handleSignOut}
-                            disabled={pending}
-                        >
-                            Выйти
-                        </button>
-                    </p>
-                )}
-                {signOutError && <p role="alert">{signOutError}</p>}
+            <header className="app-header">
+                <div className="app-header-inner">
+                    <Link to="/tasks" className="brand">
+                        <span className="brand-mark" aria-hidden="true">✓</span>
+                        <span>{appTitle}</span>
+                    </Link>
+
+                    {email && (
+                        <nav className="main-nav" aria-label="Основная навигация">
+                            <NavLink to="/tasks" end>Задачи</NavLink>
+                            <NavLink to="/tasks/new">Создать</NavLink>
+                            <NavLink to="/summary">Сводка</NavLink>
+                        </nav>
+                    )}
+
+                    {email && (
+                        <div className="user-box">
+                            <span className="user-email" title={email}>{email}</span>
+                            <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={handleSignOut}
+                                disabled={pending}
+                            >
+                                Выйти
+                            </button>
+                        </div>
+                    )}
+                </div>
+                {signOutError && <p className="form-error" role="alert">{signOutError}</p>}
             </header>
-            <main>
+            <main className="app-main">
                 <Outlet />
             </main>
         </div>

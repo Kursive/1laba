@@ -43,13 +43,15 @@ export function TaskDetailsPage({ onDelete }: TaskDetailsPageProps) {
     if (load.status === 'error') {
         return (
             <section>
-                <div role="alert">
+                <div className="state state-error" role="alert">
                     <p>{load.message}</p>
                     <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>
                         Повторить
                     </button>
                 </div>
-                <Link to="/tasks" className="btn">К списку задач</Link>
+                <p style={{ marginTop: 16 }}>
+                    <Link to="/tasks" className="btn">К списку задач</Link>
+                </p>
             </section>
         )
     }
@@ -57,8 +59,9 @@ export function TaskDetailsPage({ onDelete }: TaskDetailsPageProps) {
     const task = load.task
     if (!task) {
         return (
-            <section>
+            <section className="card">
                 <h1>Задача не найдена</h1>
+                <p className="lead">Возможно, она удалена или недоступна.</p>
                 <Link to="/tasks" className="btn">К списку задач</Link>
             </section>
         )
@@ -82,9 +85,9 @@ export function TaskDetailsPage({ onDelete }: TaskDetailsPageProps) {
     }
 
     return (
-        <section>
+        <section className="card">
             <h1>{task.title}</h1>
-            <p>{task.description}</p>
+            <p className="lead">{task.description || 'Описание не указано.'}</p>
 
             <dl className="task-details-meta">
                 <dt>Статус</dt>
@@ -102,12 +105,12 @@ export function TaskDetailsPage({ onDelete }: TaskDetailsPageProps) {
                 <dt>Срок</dt>
                 <dd>{task.dueDate}</dd>
                 <dt>Тег</dt>
-                <dd>{task.tagName}</dd>
+                <dd><span className="badge badge-tag">#{task.tagName}</span></dd>
             </dl>
 
-            {deleteError && <p role="alert">{deleteError}</p>}
+            {deleteError && <p className="form-error" role="alert">{deleteError}</p>}
 
-            <div className="task-actions">
+            <div className="task-actions" style={{ marginTop: 16 }}>
                 <Link to={`/tasks/${task.id}/edit`} className="btn btn-primary">
                     Редактировать
                 </Link>

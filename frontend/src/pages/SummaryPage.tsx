@@ -9,7 +9,6 @@ type State =
     | { status: 'error'; message: string }
     | { status: 'success'; data: TaskSummary }
 
-
 export function SummaryPage({ accessToken }: { accessToken: string | null }) {
     const [from, setFrom] = useState('2026-01-01')
     const [to, setTo] = useState('2027-12-31')
@@ -40,31 +39,54 @@ export function SummaryPage({ accessToken }: { accessToken: string | null }) {
 
     return (
         <section>
-            <h1>Сводка</h1>
-            <p>Сервер сам читает ваши задачи из базы за период (по сроку).</p>
+            <div className="page-header">
+                <h1>Сводка</h1>
+            </div>
+            <p style={{ color: 'var(--muted)', marginBottom: 16 }}>
+                Сервер сам читает ваши задачи из базы за период (по сроку).
+            </p>
 
-            <form className="filter-bar" onSubmit={calculate}>
-                <label htmlFor="sum-from">С:</label>
-                <input id="sum-from" type="date" value={from}
-                       onChange={(e) => setFrom(e.target.value)} />
-                <label htmlFor="sum-to">По:</label>
-                <input id="sum-to" type="date" value={to}
-                       onChange={(e) => setTo(e.target.value)} />
+            <form className="filter-bar summary-form" onSubmit={calculate}>
+                <div className="filter-field">
+                    <label htmlFor="sum-from">С</label>
+                    <input id="sum-from" type="date" value={from}
+                           onChange={(e) => setFrom(e.target.value)} />
+                </div>
+                <div className="filter-field">
+                    <label htmlFor="sum-to">По</label>
+                    <input id="sum-to" type="date" value={to}
+                           onChange={(e) => setTo(e.target.value)} />
+                </div>
                 <button type="submit" className="btn btn-primary"
                         disabled={state.status === 'loading'}>
                     {state.status === 'loading' ? 'Считаем…' : 'Рассчитать'}
                 </button>
             </form>
 
-            {state.status === 'idle' && <p>Сводка ещё не рассчитывалась.</p>}
-            {state.status === 'loading' && <p role="status">Запрос к API…</p>}
-            {state.status === 'error' && <p role="alert">{state.message}</p>}
+            {state.status === 'idle' && (
+                <div className="empty-state">Сводка ещё не рассчитывалась.</div>
+            )}
+            {state.status === 'loading' && (
+                <div className="state" role="status">Запрос к API…</div>
+            )}
+            {state.status === 'error' && (
+                <div className="state state-error" role="alert">{state.message}</div>
+            )}
             {state.status === 'success' && (
-                <dl className="task-details-meta">
-                    <dt>Активные</dt><dd>{state.data.active}</dd>
-                    <dt>Выполненные</dt><dd>{state.data.completed}</dd>
-                    <dt>Просроченные</dt><dd>{state.data.overdue}</dd>
-                </dl>
+                <div className="stats">
+                    <div className="stat stat-active">
+                        <div className="stat-value">{state.data.active}</div>
+                        <div className="stat-label">Активные</div>
+                    </div>
+                    <div className="stat stat-done">
+                        <div className="stat-value">{state.data.completed}</div>
+                        <div className="stat-label">Выполненные</div>
+                    </div>
+                    <div className="stat stat-overdue">
+                        <div className="stat-value">{state.data.overdue}</div>
+                        <div className="stat-label">Просроченные</div>
+                    </div>
+                </div>
             )}
         </section>
     )

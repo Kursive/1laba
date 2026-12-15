@@ -77,70 +77,79 @@ export function AuthPage() {
     }
 
     return (
-        <section>
-            <h1>{isSignup ? 'Регистрация' : 'Вход'}</h1>
+        <section className="auth-wrap">
+            <div className="auth-card">
+                <h1>{isSignup ? 'Создать аккаунт' : 'С возвращением'}</h1>
+                <p className="lead">
+                    {isSignup
+                        ? 'Зарегистрируйтесь, чтобы вести личные задачи.'
+                        : 'Войдите, чтобы увидеть свои задачи.'}
+                </p>
 
-            <div role="tablist" aria-label="Режим формы" className="task-actions">
-                <button
-                    type="button"
-                    role="tab"
-                    className="btn"
-                    aria-selected={!isSignup}
-                    disabled={pending}
-                    onClick={() => switchMode('signin')}
-                >
-                    Вход
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    className="btn"
-                    aria-selected={isSignup}
-                    disabled={pending}
-                    onClick={() => switchMode('signup')}
-                >
-                    Регистрация
-                </button>
-            </div>
-
-            <form className="task-form" onSubmit={handleSubmit} noValidate>
-                <div className="field">
-                    <label htmlFor="auth-email">Email</label>
-                    <input
-                        id="auth-email"
-                        type="email"
-                        autoComplete="email"
-                        value={email}
+                <div className="tabs" role="tablist" aria-label="Режим формы">
+                    <button
+                        type="button"
+                        role="tab"
+                        className="tab"
+                        aria-selected={!isSignup}
                         disabled={pending}
-                        required
-                        onChange={(e) => setEmail(e.target.value)}
-                    />
-                </div>
-
-                <div className="field">
-                    <label htmlFor="auth-password">Пароль</label>
-                    <input
-                        id="auth-password"
-                        type="password"
-                        autoComplete={isSignup ? 'new-password' : 'current-password'}
-                        value={password}
+                        onClick={() => switchMode('signin')}
+                    >
+                        Вход
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        className="tab"
+                        aria-selected={isSignup}
                         disabled={pending}
-                        required
-                        onChange={(e) => setPassword(e.target.value)}
-                    />
-                </div>
-
-                <div className="form-actions">
-                    <button type="submit" className="btn btn-primary" disabled={pending}>
-                        {pending
-                            ? 'Подождите…'
-                            : isSignup ? 'Зарегистрироваться' : 'Войти'}
+                        onClick={() => switchMode('signup')}
+                    >
+                        Регистрация
                     </button>
                 </div>
-            </form>
 
-            {error && <p className="form-error" role="alert">{error}</p>}
-            {message && <p role="status">{message}</p>}
+                <form className="task-form" onSubmit={handleSubmit} noValidate>
+                    <div className="field">
+                        <label htmlFor="auth-email">Email</label>
+                        <input
+                            id="auth-email"
+                            type="email"
+                            autoComplete="email"
+                            placeholder="you@example.com"
+                            value={email}
+                            disabled={pending}
+                            required
+                            onChange={(e) => setEmail(e.target.value)}
+                        />
+                    </div>
+
+                    <div className="field">
+                        <label htmlFor="auth-password">Пароль</label>
+                        <input
+                            id="auth-password"
+                            type="password"
+                            autoComplete={isSignup ? 'new-password' : 'current-password'}
+                            placeholder={isSignup ? 'Не менее 8 символов' : 'Ваш пароль'}
+                            value={password}
+                            disabled={pending}
+                            required
+                            onChange={(e) => setPassword(e.target.value)}
+                        />
+                    </div>
+
+                    <div className="form-actions">
+                        <button type="submit" className="btn btn-primary" disabled={pending}>
+                            {pending
+                                ? 'Подождите…'
+                                : isSignup ? 'Зарегистрироваться' : 'Войти'}
+                        </button>
+                    </div>
+                </form>
+
+                {error && <p className="form-error" role="alert">{error}</p>}
+                {message && <p className="form-success" role="status">{message}</p>}
+            </div>
         </section>
     )
 }

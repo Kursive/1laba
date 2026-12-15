@@ -17,11 +17,7 @@ type TaskCardProps = { task: Task }
 
 export function TaskCard({ task }: TaskCardProps) {
     return (
-        <article className="task-card">
-            <h2>
-                <Link to={`/tasks/${task.id}`}>{task.title}</Link>
-            </h2>
-            <p>{task.description}</p>
+        <article className={`task-card task-card-${task.status}`}>
             <div className="badges">
                 <span className={`badge badge-status-${task.status}`}>
                     {statusLabels[task.status]}
@@ -29,9 +25,20 @@ export function TaskCard({ task }: TaskCardProps) {
                 <span className={`badge badge-priority-${task.priority}`}>
                     {priorityLabels[task.priority]}
                 </span>
-                {task.tagName && <span className="badge badge-tag">#{task.tagName}</span>}
             </div>
-            <p className="task-card-date">Срок: {task.dueDate}</p>
+
+            <h2>
+                <Link to={`/tasks/${task.id}`}>{task.title}</Link>
+            </h2>
+
+            {task.description && <p className="task-card-desc">{task.description}</p>}
+
+            <div className="task-card-footer">
+                {task.tagName
+                    ? <span className="badge badge-tag">#{task.tagName}</span>
+                    : <span />}
+                <span className="task-card-date">Срок: {task.dueDate}</span>
+            </div>
         </article>
     )
 }
